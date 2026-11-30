@@ -1,0 +1,79 @@
+<div class="churn-filters" *ngIf="options$ | async as opts">
+  <label class="filter-field">
+    <span class="filter-label">Desde</span>
+    <input type="month" class="filter-input" [value]="filters.from"
+      (change)="setFilter('from', $any($event.target).value)" />
+  </label>
+  <label class="filter-field">
+    <span class="filter-label">Hasta</span>
+    <input type="month" class="filter-input" [value]="filters.to"
+      (change)="setFilter('to', $any($event.target).value)" />
+  </label>
+  <label class="filter-field">
+    <span class="filter-label">Ejecutivo</span>
+    <select class="filter-input" (change)="setFilter('executive', $any($event.target).value)">
+      <option value="" [selected]="!filters.executive">Todos</option>
+      <option *ngFor="let e of opts.executives" [value]="e" [selected]="filters.executive === e">{{ e }}</option>
+    </select>
+  </label>
+  <label class="filter-field">
+    <span class="filter-label">Tipo de campaña</span>
+    <select class="filter-input" (change)="setFilter('campaignType', $any($event.target).value)">
+      <option value="" [selected]="!filters.campaignType">Todos</option>
+      <option *ngFor="let t of campaignTypeOptions" [value]="t.value" [selected]="filters.campaignType === t.value">{{ t.label }}</option>
+      <option [value]="noCampaignType" [selected]="filters.campaignType === noCampaignType">Sin especificar</option>
+    </select>
+  </label>
+  <label class="filter-field">
+    <span class="filter-label">Plan</span>
+    <select class="filter-input" (change)="setFilter('plan', $any($event.target).value)">
+      <option value="" [selected]="!filters.plan">Todos</option>
+      <option *ngFor="let p of opts.plans" [value]="p" [selected]="filters.plan === p">{{ p }}</option>
+    </select>
+  </label>
+  <label class="filter-field">
+    <span class="filter-label">Rubro</span>
+    <select class="filter-input" (change)="setFilter('rubro', $any($event.target).value)">
+      <option value="" [selected]="!filters.rubro">Todos</option>
+      <option *ngFor="let r of opts.rubros" [value]="r" [selected]="filters.rubro === r">{{ r }}</option>
+    </select>
+  </label>
+  <label class="filter-field">
+    <span class="filter-label">País</span>
+    <select class="filter-input" (change)="setFilter('country', $any($event.target).value)">
+      <option value="" [selected]="!filters.country">Todos</option>
+      <option *ngFor="let c of opts.countries" [value]="c" [selected]="filters.country === c">{{ c }}</option>
+    </select>
+  </label>
+  <button type="button" class="filter-clear" *ngIf="hasFilters" (click)="clear()">Limpiar filtros</button>
+</div>
+
+<ng-container *ngIf="report$ | async as r">
+  <div class="churn-summary">
+    <div class="churn-summary-value">{{ r.pctLabel }}</div>
+    <div class="churn-summary-hint">
+      {{ r.churned }} baja{{ r.churned === 1 ? '' : 's' }} de {{ r.base }} cliente{{ r.base === 1 ? '' : 's' }}
+      {{ filters.from ? 'en el período' : 'en total' }}
+    </div>
+  </div>
+
+  <div class="churn-breakdowns">
+    <app-dashboard-bars-panel title="Por ejecutivo" [bars]="r.executiveBars"></app-dashboard-bars-panel>
+    <app-dashboard-bars-panel title="Por tipo de campaña" [bars]="r.campaignTypeBars"></app-dashboard-bars-panel>
+    <app-dashboard-bars-panel title="Por plan" [bars]="r.planBars"></app-dashboard-bars-panel>
+  </div>
+
+  <!-- Desglose mensual (mes más reciente arriba): % de bajas de cada mes
+       sobre los clientes que había al arrancarlo, desplegable por ejecutivo
+       y luego por cliente. -->
+  <div class="detail-modal-section">
+    <div class="detail-modal-section-title">Porcentaje de bajas por mes</div>
+    <app-dashboard-month-accordion [monthLabels]="r.monthLabels" [details]="r.monthDetails"
+      emptyText="Sin bajas este mes."></app-dashboard-month-accordion>
+  </div>
+
+  <div class="detail-modal-section">
+    <div class="detail-modal-section-title">Clientes dados de baja ({{ r.churned }})</div>
+    <app-dashboard-client-rows [list]="r.churnedRows" emptyText="Sin bajas con estos filtros."></app-dashboard-client-rows>
+  </div>
+</ng-container>

@@ -16,6 +16,7 @@ import { DashboardBarsModal } from './bars-modal/bars-modal';
 import { DashboardChartModal } from './chart-modal/chart-modal';
 import { DashboardClientRows } from './client-rows/client-rows';
 import { DashboardMonthAccordion } from './month-accordion/month-accordion';
+import { DashboardChurnReport } from './churn-report/churn-report';
 import { MultiLineChart } from '../charts/multi-line-chart/multi-line-chart';
 import { DonutChart } from '../charts/donut-chart/donut-chart';
 
@@ -37,6 +38,7 @@ import { DonutChart } from '../charts/donut-chart/donut-chart';
     DashboardChartModal,
     DashboardClientRows,
     DashboardMonthAccordion,
+    DashboardChurnReport,
     MultiLineChart,
     DonutChart,
   ],

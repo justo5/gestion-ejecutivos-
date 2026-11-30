@@ -1,12 +1,16 @@
 import { Injectable } from '@angular/core';
 import { formatGoalMonth, formatYearMonth, DashboardGoal, PlanConfig } from './config';
-import { Client, Executive } from './executives';
+import { CAMPAIGN_TYPE_OPTIONS, Client, Executive } from './executives';
 import { ClientViewBuilder } from './client-view-builder';
 import { ClientCardView } from '../models/client-view.model';
 import {
   BarItem,
+  ChurnFilterOptions,
+  ChurnFilters,
+  ChurnReport,
   ClientDetailRow,
   DashboardViewModel,
+  NO_CAMPAIGN_TYPE,
   GroupDetail,
   MonthDetail,
 } from '../models/dashboard.model';
@@ -358,6 +362,170 @@ export class DashboardViewBuilder {
         .sort((a, b) => new Date(b.client.deletedAt!).getTime() - new Date(a.client.deletedAt!).getTime())
         .map(r => this.toRow(r, this.formatChurnDate(r.client.deletedAt!))),
     };
+  }
+
+  // ---------------------------------------------------------------------
+  // Modal de porcentaje de bajas con filtros (fecha, ejecutivo, plan, tipo
+  // de campaña, rubro, país). Se calcula aparte del view-model porque se
+  // recalcula cada vez que cambia un filtro.
+  // ---------------------------------------------------------------------
+
+  // Valores para los selects de filtro, a partir de todos los clientes
+  // visibles (activos y dados de baja) más los planes configurados.
+  buildChurnFilterOptions(executives: Executive[], plans: PlanConfig[]): ChurnFilterOptions {
+    const execs = new Set<string>();
+    const planNames = new Set<string>(plans.map(p => p.name));
+    const rubros = new Set<string>();
+    const countries = new Set<string>();
+    executives.forEach(exec => {
+      if (exec.clients.length) execs.add(exec.name);
+      exec.clients.forEach(c => {
+        if (c.plan?.trim()) planNames.add(c.plan.trim());
+        if (c.rubro?.trim()) rubros.add(c.rubro.trim());
+        if (c.country?.trim()) countries.add(c.country.trim());
+      });
+    });
+    const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b));
+    return {
+      executives: sorted(execs),
+      plans: sorted(planNames),
+      rubros: sorted(rubros),
+      countries: sorted(countries),
+    };
+  }
+
+  buildChurnReport(executives: Executive[], plans: PlanConfig[], filters: ChurnFilters): ChurnReport {
+    const all: Row[] = [];
+    executives.forEach(exec => {
+      exec.clients.forEach(client => {
+        all.push({ client, view: this.viewBuilder.build(client, exec.name, exec.squad, plans) });
+      });
+    });
+
+    const norm = (v: string | null | undefined) => (v ?? '').trim();
+    const filtered = all.filter(r => {
+      const c = r.client;
+      if (filters.executive && norm(r.view.executiveName) !== filters.executive) return false;
+      if (filters.plan && norm(c.plan) !== filters.plan) return false;
+      if (filters.rubro && norm(c.rubro) !== filters.rubro) return false;
+      if (filters.country && norm(c.country) !== filters.country) return false;
+      if (filters.campaignType) {
+        const types = c.campaignTypes ?? [];
+        if (filters.campaignType === NO_CAMPAIGN_TYPE ? types.length > 0 : !types.includes(filters.campaignType)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const now = new Date();
+    const currentYm = formatYearMonth(now);
+    let to = filters.to && filters.to < currentYm ? filters.to : currentYm;
+    let from = filters.from;
+    if (from && from > to) [from, to] = [to, from];
+
+    const startYm = (r: Row) => norm(r.client.contactDay).slice(0, 7);
+    const churnYm = (r: Row) => (r.client.deletedAt ? formatYearMonth(new Date(r.client.deletedAt)) : null);
+
+    // Clientes en cartera en algún momento del período: dados de alta antes
+    // de que termine (o sin contactDay) y no dados de baja antes de que
+    // arranque.
+    const baseRows = filtered.filter(r => {
+      const s = startYm(r);
+      if (s && s > to) return false;
+      const d = churnYm(r);
+      return !d || !from || d >= from;
+    });
+    const churnedInRange = baseRows.filter(r => {
+      const d = churnYm(r);
+      return !!d && (!from || d >= from) && d <= to;
+    });
+
+    const pct = baseRows.length ? (churnedInRange.length / baseRows.length) * 100 : null;
+    const pctLabel = pct === null ? '—' : `${pct.toLocaleString('es-AR', { maximumFractionDigits: 1 })}%`;
+
+    const execKey = (r: Row) => [norm(r.view.executiveName) || 'Sin dato'];
+    const planKey = (r: Row) => [norm(r.client.plan) || 'Sin plan'];
+    const typeKey = (r: Row) => {
+      const types = r.client.campaignTypes ?? [];
+      if (!types.length) return ['Sin especificar'];
+      return types.map(t => CAMPAIGN_TYPE_OPTIONS.find(o => o.value === t)?.label ?? t);
+    };
+
+    // Meses del desglose: del `from` al `to` (máx. 36) o, sin `from`, los
+    // últimos 12 meses hasta `to`.
+    const [toY, toM] = to.split('-').map(Number);
+    const toDate = new Date(toY, toM - 1, 1);
+    let monthsCount = 12;
+    if (from) {
+      const [fy, fm] = from.split('-').map(Number);
+      monthsCount = Math.min(36, (toY - fy) * 12 + (toM - fm) + 1);
+    }
+    const monthLabels: string[] = [];
+    const monthDetails: MonthDetail[] = [];
+    const execColors = new Map(
+      this.buildChurnBreakdown(baseRows, churnedInRange, execKey).map(b => [b.label, b.color]),
+    );
+    for (let i = monthsCount - 1; i >= 0; i--) {
+      const d = new Date(toDate.getFullYear(), toDate.getMonth() - i, 1);
+      const ym = formatYearMonth(d);
+      monthLabels.push(d.toLocaleDateString('es-AR', { month: 'short', year: '2-digit' }));
+      const churnedRows = filtered.filter(r => churnYm(r) === ym);
+      const startRows = filtered.filter(r => {
+        const s = startYm(r);
+        if (s && s >= ym) return false;
+        const dy = churnYm(r);
+        return !dy || dy >= ym;
+      });
+      const monthPct = startRows.length ? (churnedRows.length / startRows.length) * 100 : null;
+      const monthPctLabel = monthPct === null
+        ? '—'
+        : `${monthPct.toLocaleString('es-AR', { maximumFractionDigits: 1 })}%`;
+      monthDetails.push({
+        valueLabel: `${monthPctLabel} · ${churnedRows.length}/${startRows.length} cliente${startRows.length === 1 ? '' : 's'}`,
+        clients: churnedRows
+          .map(r => this.toRow(r, this.formatChurnDate(r.client.deletedAt!)))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        groups: this.buildChurnMonthGroups(startRows, churnedRows, execColors),
+      });
+    }
+
+    return {
+      pctLabel,
+      churned: churnedInRange.length,
+      base: baseRows.length,
+      executiveBars: this.buildChurnBreakdown(baseRows, churnedInRange, execKey),
+      planBars: this.buildChurnBreakdown(baseRows, churnedInRange, planKey),
+      campaignTypeBars: this.buildChurnBreakdown(baseRows, churnedInRange, typeKey),
+      monthLabels,
+      monthDetails,
+      churnedRows: [...churnedInRange]
+        .sort((a, b) => (b.client.deletedAt ?? '').localeCompare(a.client.deletedAt ?? ''))
+        .map(r => this.toRow(r, `${this.formatChurnDate(r.client.deletedAt!)} · ${norm(r.client.plan) || 'Sin plan'}`)),
+    };
+  }
+
+  // % de bajas por grupo (bajas del grupo / clientes del grupo en el
+  // período). `keysFn` devuelve varias claves cuando un cliente pertenece a
+  // más de un grupo (tipos de campaña). La barra es relativa al peor grupo.
+  private buildChurnBreakdown(baseRows: Row[], churnedRows: Row[], keysFn: (r: Row) => string[]): BarItem[] {
+    const totals = new Map<string, number>();
+    const churned = new Map<string, number>();
+    baseRows.forEach(r => keysFn(r).forEach(k => totals.set(k, (totals.get(k) ?? 0) + 1)));
+    churnedRows.forEach(r => keysFn(r).forEach(k => churned.set(k, (churned.get(k) ?? 0) + 1)));
+    const entries = [...totals.entries()].map(([key, total]) => {
+      const c = churned.get(key) ?? 0;
+      return { key, total, churned: c, pct: (c / total) * 100 };
+    });
+    entries.sort((a, b) => b.pct - a.pct || b.total - a.total || a.key.localeCompare(b.key));
+    const max = Math.max(...entries.map(e => e.pct), 0);
+    return entries.map((e, i) => ({
+      label: e.key,
+      value: e.pct,
+      secondary: `${e.pct.toLocaleString('es-AR', { maximumFractionDigits: 1 })}% · ${e.churned}/${e.total}`,
+      pct: max ? Math.round((e.pct / max) * 100) : 0,
+      color: SERIES_COLORS[i % SERIES_COLORS.length],
+    }));
   }
 
   // Arma una fila de detalle a partir de una Row, con el texto secundario ya

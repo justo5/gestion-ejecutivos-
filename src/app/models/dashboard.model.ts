@@ -154,3 +154,58 @@ export interface DashboardViewModel {
   // de ese mes adentro.
   churnPctMonthDetails: MonthDetail[];
 }
+
+// Filtros del modal de porcentaje de bajas. Todos opcionales: '' = sin
+// filtrar. `from`/`to` son yearMonth ("2026-03"); sin `from` el % cubre toda
+// la historia (mismo número que la tarjeta KPI) y sin `to` llega hasta el mes
+// actual. `campaignType` matchea si el cliente tiene ese tipo entre los
+// suyos (un cliente puede tener varios); `NO_CAMPAIGN_TYPE` = sin cargar.
+export interface ChurnFilters {
+  from: string;
+  to: string;
+  executive: string;
+  plan: string;
+  campaignType: string;
+  rubro: string;
+  country: string;
+}
+
+export const NO_CAMPAIGN_TYPE = '__none__';
+
+export const EMPTY_CHURN_FILTERS: ChurnFilters = {
+  from: '',
+  to: '',
+  executive: '',
+  plan: '',
+  campaignType: '',
+  rubro: '',
+  country: '',
+};
+
+// Valores posibles de cada select de filtro, sacados de los clientes
+// visibles (activos y dados de baja).
+export interface ChurnFilterOptions {
+  executives: string[];
+  plans: string[];
+  rubros: string[];
+  countries: string[];
+}
+
+// Resultado del modal de porcentaje de bajas ya filtrado.
+export interface ChurnReport {
+  // Bajas en el período / clientes que estuvieron en cartera en algún
+  // momento del período (ya estaban al arrancar o entraron durante).
+  pctLabel: string;
+  churned: number;
+  base: number;
+  // Desglose del período por dimensión (un cliente con varios tipos de
+  // campaña cuenta en cada uno).
+  executiveBars: BarItem[];
+  planBars: BarItem[];
+  campaignTypeBars: BarItem[];
+  // Desglose mensual dentro del período (cronológico, igual que el resto).
+  monthLabels: string[];
+  monthDetails: MonthDetail[];
+  // Clientes dados de baja en el período, del más reciente al más antiguo.
+  churnedRows: ClientDetailRow[];
+}

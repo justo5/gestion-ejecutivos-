@@ -1,0 +1,74 @@
+@use '../shared' as s;
+
+:host { display: block; }
+
+.churn-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.filter-label {
+  @include s.caption;
+}
+
+.filter-input {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.filter-clear {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+
+  &:hover { color: var(--text); border-color: var(--text-muted); }
+}
+
+.churn-summary {
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  @include s.surface;
+}
+
+.churn-summary-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  color: var(--naranja);
+}
+
+.churn-summary-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.churn-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.detail-modal-section-title {
+  @include s.caption(8px);
+}
+
+.detail-modal-section + .detail-modal-section {
+  margin-top: 12px;
+}
