@@ -52,6 +52,16 @@ export class DashboardChurnReport implements OnInit {
     this.filters$.next(this.filters);
   }
 
+  // Abre el calendario al tocar cualquier parte del campo, no solo el ícono.
+  openPicker(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    try {
+      input.showPicker?.();
+    } catch {
+      // Navegadores sin showPicker: queda el comportamiento nativo.
+    }
+  }
+
   get hasFilters(): boolean {
     return Object.values(this.filters).some(v => !!v);
   }

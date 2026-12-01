@@ -418,26 +418,29 @@ export class DashboardViewBuilder {
       return true;
     });
 
-    const now = new Date();
-    const currentYm = formatYearMonth(now);
-    let to = filters.to && filters.to < currentYm ? filters.to : currentYm;
+    // Fecha local "YYYY-MM-DD" (comparable como string, igual que yearMonth).
+    const ymd = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const today = ymd(new Date());
+    let to = filters.to && filters.to < today ? filters.to : today;
     let from = filters.from;
     if (from && from > to) [from, to] = [to, from];
 
     const startYm = (r: Row) => norm(r.client.contactDay).slice(0, 7);
     const churnYm = (r: Row) => (r.client.deletedAt ? formatYearMonth(new Date(r.client.deletedAt)) : null);
+    const churnDay = (r: Row) => (r.client.deletedAt ? ymd(new Date(r.client.deletedAt)) : null);
 
     // Clientes en cartera en algún momento del período: dados de alta antes
     // de que termine (o sin contactDay) y no dados de baja antes de que
     // arranque.
     const baseRows = filtered.filter(r => {
-      const s = startYm(r);
+      const s = norm(r.client.contactDay).slice(0, 10);
       if (s && s > to) return false;
-      const d = churnYm(r);
+      const d = churnDay(r);
       return !d || !from || d >= from;
     });
     const churnedInRange = baseRows.filter(r => {
-      const d = churnYm(r);
+      const d = churnDay(r);
       return !!d && (!from || d >= from) && d <= to;
     });
 

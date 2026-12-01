@@ -27,6 +27,11 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 0.85rem;
+
+  &[type='date'] {
+    cursor: pointer;
+    color-scheme: light dark;
+  }
 }
 
 .filter-clear {

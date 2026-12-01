@@ -1,12 +1,12 @@
 <div class="churn-filters" *ngIf="options$ | async as opts">
   <label class="filter-field">
     <span class="filter-label">Desde</span>
-    <input type="month" class="filter-input" [value]="filters.from"
+    <input type="date" class="filter-input" (click)="openPicker($event)" [value]="filters.from"
       (change)="setFilter('from', $any($event.target).value)" />
   </label>
   <label class="filter-field">
     <span class="filter-label">Hasta</span>
-    <input type="month" class="filter-input" [value]="filters.to"
+    <input type="date" class="filter-input" (click)="openPicker($event)" [value]="filters.to"
       (change)="setFilter('to', $any($event.target).value)" />
   </label>
   <label class="filter-field">

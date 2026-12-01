@@ -156,7 +156,7 @@ export interface DashboardViewModel {
 }
 
 // Filtros del modal de porcentaje de bajas. Todos opcionales: '' = sin
-// filtrar. `from`/`to` son yearMonth ("2026-03"); sin `from` el % cubre toda
+// filtrar. `from`/`to` son fechas ("2026-03-15", del calendario); sin `from` el % cubre toda
 // la historia (mismo número que la tarjeta KPI) y sin `to` llega hasta el mes
 // actual. `campaignType` matchea si el cliente tiene ese tipo entre los
 // suyos (un cliente puede tener varios); `NO_CAMPAIGN_TYPE` = sin cargar.
