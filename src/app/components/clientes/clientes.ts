@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { BehaviorSubject, Observable, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { CLIENT_DETAIL_FIELDS, Client, Executive, ExecutivesService } from '../../services/executives';
+import { CAMPAIGN_TYPE_OPTIONS, CLIENT_DETAIL_FIELDS, Client, Executive, ExecutivesService } from '../../services/executives';
 import { AuthService } from '../../services/auth';
 import { ConfigService, PlanConfig, RubroConfig } from '../../services/config';
 import { ClientExtrasService } from '../../services/client-extras';
@@ -94,6 +94,23 @@ export class Clientes implements OnInit {
   editingLink = false;
   linkDraft = '';
 
+  readonly campaignTypeOptions = CAMPAIGN_TYPE_OPTIONS;
+
+  // Marca/desmarca un tipo de campaña en la lista (selección múltiple).
+  toggleCampaignType(target: { campaignTypes: string[] }, value: string): void {
+    target.campaignTypes = target.campaignTypes.includes(value)
+      ? target.campaignTypes.filter(v => v !== value)
+      : [...target.campaignTypes, value];
+  }
+
+  campaignTypesSummary(values: string[]): string {
+    if (values.length === 0) return 'Sin especificar';
+    return this.campaignTypeOptions
+      .filter(o => values.includes(o.value))
+      .map(o => o.label)
+      .join(', ');
+  }
+
   editClient: {
     name: string;
     fanpage: string;
@@ -104,6 +121,7 @@ export class Clientes implements OnInit {
     collectedBy: string;
     rubro: string;
     iva: boolean | null;
+    campaignTypes: string[];
     active: boolean;
     contactDay: string;
   } = {
@@ -116,6 +134,7 @@ export class Clientes implements OnInit {
     collectedBy: '',
     rubro: '',
     iva: null,
+    campaignTypes: [],
     active: true,
     contactDay: '',
   };
@@ -131,6 +150,7 @@ export class Clientes implements OnInit {
     collectedBy: string;
     rubro: string;
     iva: boolean | null;
+    campaignTypes: string[];
     active: boolean;
     contactDay: string;
   } = {
@@ -144,6 +164,7 @@ export class Clientes implements OnInit {
     collectedBy: '',
     rubro: '',
     iva: null,
+    campaignTypes: [],
     active: true,
     contactDay: '',
   };
@@ -398,6 +419,7 @@ export class Clientes implements OnInit {
       collectedBy: c.collectedBy ?? '',
       rubro: c.rubro ?? '',
       iva: c.iva ?? null,
+      campaignTypes: [...(c.campaignTypes ?? [])],
       active: c.active,
       contactDay: c.contactDay ?? '',
     };
@@ -446,6 +468,7 @@ export class Clientes implements OnInit {
       collectedBy: trimmed(this.editClient.collectedBy),
       rubro: trimmed(this.editClient.rubro),
       iva: this.editClient.iva,
+      campaignTypes: this.editClient.campaignTypes,
       active: this.editClient.active,
       contactDay: this.editClient.contactDay || null,
     };
@@ -569,6 +592,7 @@ export class Clientes implements OnInit {
       collectedBy: trimmed(this.newClient.collectedBy),
       rubro: trimmed(this.newClient.rubro),
       iva: this.newClient.iva,
+      campaignTypes: this.newClient.campaignTypes,
       active: this.newClient.active,
       contactDay: this.newClient.contactDay || null,
     };
@@ -589,6 +613,7 @@ export class Clientes implements OnInit {
           collectedBy: '',
           rubro: '',
           iva: null,
+          campaignTypes: [],
           active: true,
           contactDay: '',
         };

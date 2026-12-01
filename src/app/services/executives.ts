@@ -27,6 +27,19 @@ export interface CobroInfo {
   ivaByMonth?: Record<string, boolean>;
 }
 
+// Tipos de campaña que puede tener un cliente (selección múltiple, opcional).
+export const CAMPAIGN_TYPE_OPTIONS: { value: string; label: string }[] = [
+  { value: 'mensajeria', label: 'Mensajería' },
+  { value: 'conversion', label: 'Conversión' },
+  { value: 'formulario', label: 'Formulario' },
+  { value: 'interaccion', label: 'Interacción' },
+];
+
+export const campaignTypesLabel = (value: unknown): string | null => {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  return value.map(v => CAMPAIGN_TYPE_OPTIONS.find(o => o.value === v)?.label ?? String(v)).join(', ');
+};
+
 export interface Client {
   id: string;
   name: string;
@@ -46,6 +59,8 @@ export interface Client {
   rubro: string | null;
   // Si el cliente factura con IVA. null = todavía no se especificó.
   iva: boolean | null;
+  // Tipos de campaña (ver CAMPAIGN_TYPE_OPTIONS). Vacío = sin especificar.
+  campaignTypes?: string[];
   active: boolean;
   contactDay: string | null;
   data: Record<string, unknown>;
@@ -82,6 +97,7 @@ export const CLIENT_DETAIL_FIELDS: {
   { key: 'collectedBy', label: 'Quién cobra' },
   { key: 'rubro', label: 'Rubro' },
   { key: 'iva', label: 'IVA', format: (value) => (value === true ? 'Sí' : value === false ? 'No' : value) },
+  { key: 'campaignTypes', label: 'Tipo de campaña', format: campaignTypesLabel },
   { key: 'contactDay', label: 'Día de contacto' },
 ];
 
@@ -416,6 +432,7 @@ export class ExecutivesService {
       collectedBy: string | null;
       rubro: string | null;
       iva: boolean | null;
+      campaignTypes: string[];
       active: boolean;
       contactDay: string | null;
     },
@@ -437,6 +454,7 @@ export class ExecutivesService {
       collectedBy: string | null;
       rubro: string | null;
       iva: boolean | null;
+      campaignTypes: string[];
       active: boolean;
       contactDay: string | null;
     },

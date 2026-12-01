@@ -128,6 +128,44 @@
   font-size: 0.85rem;
 }
 
+.multi-select {
+  position: relative;
+
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--surface, #fff);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '▾';
+      font-size: 0.75rem;
+      color: var(--text-muted, #666);
+    }
+  }
+
+  &[open] summary::after {
+    content: '▴';
+  }
+}
+
+.multi-select-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
 .form-checkbox {
   display: inline-flex;
   align-items: center;

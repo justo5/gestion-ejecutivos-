@@ -91,6 +91,23 @@
           </select>
         </label>
 
+        <div class="form-field">
+          <span class="form-label">Tipo de campaña</span>
+          <details class="multi-select">
+            <summary class="form-input">{{ campaignTypesSummary(newClient.campaignTypes) }}</summary>
+            <div class="multi-select-options">
+              <label class="form-checkbox" *ngFor="let option of campaignTypeOptions">
+                <input
+                  type="checkbox"
+                  [checked]="newClient.campaignTypes.includes(option.value)"
+                  (change)="toggleCampaignType(newClient, option.value)"
+                />
+                {{ option.label }}
+              </label>
+            </div>
+          </details>
+        </div>
+
         <label class="form-field">
           <span class="form-label">Día de inicio <span class="required-mark">*</span></span>
           <input type="date" class="form-input" [(ngModel)]="newClient.contactDay" name="contactDay" required />
@@ -352,6 +369,23 @@
               <option [ngValue]="false">No</option>
             </select>
           </label>
+
+          <div class="form-field">
+            <span class="form-label">Tipo de campaña</span>
+            <details class="multi-select">
+              <summary class="form-input">{{ campaignTypesSummary(editClient.campaignTypes) }}</summary>
+              <div class="multi-select-options">
+                <label class="form-checkbox" *ngFor="let option of campaignTypeOptions">
+                  <input
+                    type="checkbox"
+                    [checked]="editClient.campaignTypes.includes(option.value)"
+                    (change)="toggleCampaignType(editClient, option.value)"
+                  />
+                  {{ option.label }}
+                </label>
+              </div>
+            </details>
+          </div>
 
           <label class="form-field">
             <span class="form-label">Día de inicio</span>
